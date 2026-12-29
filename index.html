@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827"><meta name="description" content="OmniCalc — универсальная математическая лаборатория">
+<link rel="manifest" href="manifest.webmanifest">
+<title>OmniCalc</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#141c2f;--panel2:#1b2740;--text:#eef3ff;--muted:#9eacc7;--line:#2a3855;--accent:#8b9cff;--accent2:#b7c1ff;--good:#70d6ad;--bad:#ff8c9a}
+:root[data-theme=light]{color-scheme:light;--bg:#f3f6fc;--panel:#fff;--panel2:#edf1fa;--text:#182238;--muted:#65718a;--line:#dce3f0;--accent:#465dd8;--accent2:#3348bd;--good:#087d58;--bad:#c33c52}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(16px);border-bottom:1px solid var(--line);padding:14px max(16px,env(safe-area-inset-left));display:flex;align-items:center;justify-content:space-between}
+.brand{font-weight:850;font-size:21px;letter-spacing:-.7px}.brand span{color:var(--accent)}.sub{font-size:11px;color:var(--muted);margin-top:1px}
+button,input,select{font:inherit}button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 13px;cursor:pointer}button:active{transform:scale(.98)}button.primary{background:var(--accent);border-color:var(--accent);color:white;font-weight:700}
+main{max-width:980px;margin:auto;padding:16px 14px 90px}.tabs{display:flex;gap:7px;overflow:auto;padding:3px 0 13px;scrollbar-width:none}.tabs button{white-space:nowrap}.tabs button.active{background:var(--accent);color:white;border-color:var(--accent)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:10px 0;box-shadow:0 8px 30px #00000012}
+h2{font-size:18px;margin:0 0 12px}h3{font-size:14px;margin:15px 0 7px;color:var(--muted)}p{color:var(--muted);line-height:1.5}.display{width:100%;min-height:88px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:25px;text-align:right;color:var(--text);outline:none}
+.result{font-size:27px;font-weight:750;text-align:right;padding:12px 3px;color:var(--accent2);min-height:52px;overflow-wrap:anywhere}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.keys button{min-height:52px;font-size:18px}.keys .op{color:var(--accent2);font-weight:700}.keys .equals{background:var(--accent);color:white}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.field{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:11px;padding:12px;min-width:0}
+.small{font-size:12px;color:var(--muted)}.steps{padding-left:22px;line-height:1.7}.steps li{padding:3px 0}.notice{border-left:3px solid var(--accent);padding:10px 12px;background:var(--panel2);border-radius:8px;color:var(--muted);font-size:13px}
+canvas{width:100%;height:300px;background:var(--panel2);border:1px solid var(--line);border-radius:13px;touch-action:pan-y}
+.hidden{display:none!important}.chip{font-size:12px;padding:5px 9px;border-radius:20px;background:var(--panel2);color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
+@media(min-width:700px){main{padding-top:24px}.calcgrid{display:grid;grid-template-columns:1.2fr .8fr;gap:12px}.keys button{min-height:58px}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/13.2.0/math.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/all.min.js"></script>
+</head>
+<body>
+<header><div><div class="brand">Omni<span>Calc</span></div><div class="sub">Универсальная математическая лаборатория</div></div><button id="themeBtn" aria-label="Сменить тему">☼ / ☾</button></header>
+<main>
+<nav class="tabs" id="tabs">
+<button class="active" data-tab="calc">Калькулятор</button><button data-tab="graph">Графики</button><button data-tab="solver">Решатель</button><button data-tab="convert">Конвертер</button><button data-tab="matrix">Матрицы</button><button data-tab="stats">Статистика</button><button data-tab="reference">Справочник</button>
+</nav>
+<section id="calc" class="view">
+<div class="calcgrid">
+<div class="panel">
+<h2>Научный калькулятор</h2><input id="expr" class="display" autocomplete="off" spellcheck="false" placeholder="Например: sin(pi/4) + 2^3">
+<div class="result" id="calcResult">0</div>
+<div class="keys" id="keys">
+<button data-v="(">(</button><button data-v=")">)</button><button data-v="^" class="op">xʸ</button><button data-v="⌫" class="op">⌫</button>
+<button data-v="sin(">sin</button><button data-v="cos(">cos</button><button data-v="tan(">tan</button><button data-v="sqrt(">√</button>
+<button data-v="asin(">sin⁻¹</button><button data-v="acos(">cos⁻¹</button><button data-v="atan(">tan⁻¹</button><button data-v="log10(">log</button>
+<button data-v="7">7</button><button data-v="8">8</button><button data-v="9">9</button><button data-v="/" class="op">÷</button>
+<button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button><button data-v="*" class="op">×</button>
+<button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="-" class="op">−</button>
+<button data-v="0">0</button><button data-v=".">.</button><button data-v="pi">π</button><button data-v="+" class="op">+</button>
+<button data-v="e">e</button><button data-v="abs(">abs</button><button data-v="!" class="op">!</button><button id="equals" class="equals">=</button>
+</div><div class="row" style="margin-top:9px"><button id="clear">Очистить</button><button id="copyResult">Копировать ответ</button><button id="historyClear">Очистить историю</button></div>
+</div>
+<div class="panel"><h2>История вычислений</h2><div id="history" class="small">Здесь появятся последние вычисления.</div><div class="notice" style="margin-top:15px">Поддерживаются функции math.js: тригонометрия, логарифмы, степени, корни, факториал, комплексные числа, массивы и многие другие операции. Углы по умолчанию задаются в радианах.</div></div>
+</div>
+</section>
+<section id="graph" class="view hidden">
+<div class="panel"><h2>Построение графиков</h2><p>Вводи выражения через x. Например: x^2, sin(x), 2*x+1. Каждая строка — отдельная функция.</p>
+<textarea id="functions" class="field" rows="3">x^2
+sin(x)
+0.5*x</textarea>
+<div class="row" style="margin-top:9px"><input id="xmin" class="field" value="-10" aria-label="Минимум X"><input id="xmax" class="field" value="10" aria-label="Максимум X"><button class="primary" id="draw">Построить</button></div>
+<canvas id="plot" width="900" height="500"></canvas><div class="small">Масштаб задаётся диапазоном X; график автоматически подбирает диапазон Y. Перетаскивание и масштабирование пока не реализованы.</div></div>
+</section>
+<section id="solver" class="view hidden">
+<div class="panel"><h2>Решатель уравнений</h2><p>Введи уравнение с переменной x. Например: 2*x^2 - 5*x - 3 = 0 или x^2 = 9.</p>
+<input id="equation" class="field" value="2*x^2 - 5*x - 3 = 0">
+<div class="row" style="margin-top:9px"><button id="solve" class="primary">Решить</button><button id="solveClear">Очистить</button></div>
+<div id="solution" class="panel hidden" style="margin-top:14px"></div>
+<div class="notice">Пошаговое объяснение реализовано для линейных и квадратных уравнений с числовыми коэффициентами. Для других выражений используется символьный решатель; он может показать ответ без полного учебного разбора. Не все математические задачи имеют алгоритмическое решение.</div>
+</div>
+</section>
+<section id="convert" class="view hidden">
+<div class="panel"><h2>Конвертер величин</h2><div class="row"><select id="category" class="field"><option value="length">Длина</option><option value="mass">Масса</option><option value="time">Время</option><option value="area">Площадь</option><option value="volume">Объём</option><option value="speed">Скорость</option><option value="temperature">Температура</option><option value="data">Информация</option></select></div>
+<div class="row" style="margin-top:10px"><input id="fromValue" class="field" type="number" value="1"><select id="fromUnit" class="field"></select></div><div style="text-align:center;padding:8px;color:var(--muted)">↓</div><div class="row"><input id="toValue" class="field" readonly><select id="toUnit" class="field"></select></div><button class="primary" id="convertBtn" style="width:100%;margin-top:12px">Конвертировать</button></div>
+</section>
+<section id="matrix" class="view hidden"><div class="panel"><h2>Операции с матрицами</h2><p>Матрицы вводятся построчно, элементы разделяются пробелами или запятыми.</p><div class="row"><div><h3>Матрица A</h3><textarea id="matA" class="field" rows="4">1 2
+3 4</textarea></div><div><h3>Матрица B</h3><textarea id="matB" class="field" rows="4">5 6
+7 8</textarea></div></div><div class="row" style="margin-top:10px"><button class="primary" id="matAdd">A + B</button><button id="matMul">A × B</button><button id="matDet">det(A)</button><button id="matInv">A⁻¹</button></div><pre id="matOut" class="notice" style="white-space:pre-wrap;margin-top:12px">Результат появится здесь.</pre></div></section>
+<section id="stats" class="view hidden"><div class="panel"><h2>Статистика</h2><p>Введи числа через пробел, запятую или новую строку.</p><textarea id="dataset" class="field" rows="4">2, 4, 4, 4, 5, 5, 7, 9</textarea><button id="statsRun" class="primary" style="margin-top:10px;width:100%">Рассчитать</button><div id="statsOut" style="margin-top:12px"></div></div></section>
+<section id="reference" class="view hidden"><div class="panel"><h2>Математический справочник</h2>
+<h3>Квадратное уравнение</h3><p>Для ax² + bx + c = 0: D = b² − 4ac. Если D больше нуля, два действительных корня; если равен нулю — один; если меньше нуля — комплексно-сопряжённые корни.</p>
+<h3>Теорема Пифагора</h3><p>Для прямоугольного треугольника: c² = a² + b².</p>
+<h3>Площадь круга</h3><p>S = πr²; длина окружности C = 2πr.</p>
+<h3>Производная степени</h3><p>(xⁿ)' = n·xⁿ⁻¹.</p>
+<h3>Интеграл степени</h3><p>∫xⁿ dx = xⁿ⁺¹/(n+1) + C, если n ≠ −1.</p>
+<h3>Полезные константы</h3><p>π ≈ 3.141592653589793; e ≈ 2.718281828459045; скорость света c = 299 792 458 м/с.</p>
+</div></section>
+<footer>OmniCalc • Первая рабочая сборка • Вычисления проверяй в задачах, где важна точность.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let historyItems=[];
+function fmt(v){if(typeof v==='number')return Number.isFinite(v)?Number(v.toPrecision(12)).toString():String(v);return math.format(v,{precision:12});}
+function calculate(){let s=$('expr').value.trim();if(!s)return;try{let v=math.evaluate(s);$('calcResult').textContent=fmt(v);historyItems.unshift({s,v:fmt(v)});historyItems=historyItems.slice(0,12);renderHistory();}catch(e){$('calcResult').textContent='Ошибка: '+e.message;}}
+function renderHistory(){$('history').innerHTML=historyItems.length?historyItems.map((h,i)=>`<div style="padding:9px 0;border-bottom:1px solid var(--line)"><div>${esc(h.s)}</div><b style="color:var(--accent2)">${esc(h.v)}</b></div>`).join(''):'Здесь появятся последние вычисления.'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('keys').addEventListener('click',e=>{let b=e.target.closest('button[data-v]');if(!b)return;let inp=$('expr'),v=b.dataset.v;if(v==='⌫')inp.value=inp.value.slice(0,-1);else{let a=inp.selectionStart??inp.value.length,z=inp.selectionEnd??a;inp.value=inp.value.slice(0,a)+v+inp.value.slice(z);inp.focus();inp.setSelectionRange(a+v.length,a+v.length);}});
+$('equals').onclick=calculate;$('expr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();calculate()}});
+$('clear').onclick=()=>{$('expr').value='';$('calcResult').textContent='0';};$('historyClear').onclick=()=>{historyItems=[];renderHistory()};$('copyResult').onclick=()=>navigator.clipboard?.writeText($('calcResult').textContent);
+$('tabs').onclick=e=>{let b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));if(b.dataset.tab==='graph')drawGraph();};
+$('themeBtn').onclick=()=>{let t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;localStorage.setItem('omni-theme',t)};document.documentElement.dataset.theme=localStorage.getItem('omni-theme')||'dark';
+function drawGraph(){let c=$('plot'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);let x0=Number($('xmin').value),x1=Number($('xmax').value);if(!(x1>x0))return;let funcs=$('functions').value.split('\n').map(s=>s.trim()).filter(Boolean);let series=funcs.map(expr=>{let pts=[];for(let i=0;i<=700;i++){let x=x0+(x1-x0)*i/700;try{let y=math.evaluate(expr,{x});if(typeof y==='number'&&Number.isFinite(y))pts.push([x,y]);else pts.push(null)}catch{pts.push(null)}}return {expr,pts}});let ys=series.flatMap(s=>s.pts.filter(Boolean).map(p=>p[1])).filter(Number.isFinite);if(!ys.length)return;let ymin=Math.min(...ys),ymax=Math.max(...ys);if(ymin===ymax){ymin-=1;ymax+=1}let pad=(ymax-ymin)*.12;ymin-=pad;ymax+=pad;const X=x=>(x-x0)/(x1-x0)*w,Y=y=>h-(y-ymin)/(ymax-ymin)*h;
+ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--line');ctx.lineWidth=1;for(let i=0;i<=10;i++){let x=i*w/10,y=i*h/10;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--muted');ctx.lineWidth=2;if(x0<=0&&x1>=0){ctx.beginPath();ctx.moveTo(X(0),0);ctx.lineTo(X(0),h);ctx.stroke()}if(ymin<=0&&ymax>=0){ctx.beginPath();ctx.moveTo(0,Y(0));ctx.lineTo(w,Y(0));ctx.stroke()}
+let colors=['#8b9cff','#70d6ad','#ff9f70','#d99cff','#ffd166'];series.forEach((s,j)=>{ctx.strokeStyle=colors[j%colors.length];ctx.lineWidth=3;ctx.beginPath();let started=false;s.pts.forEach(p=>{if(!p){started=false;return}let xx=X(p[0]),yy=Y(p[1]);if(yy < -h*4||yy>h*5){started=false;return}if(!started){ctx.moveTo(xx,yy);started=true}else ctx.lineTo(xx,yy)});ctx.stroke()});}
+$('draw').onclick=drawGraph;
+function solveEq(){let raw=$('equation').value.trim(),out=$('solution');out.classList.remove('hidden');try{let parts=raw.split('=');if(parts.length!==2)throw Error('Запиши уравнение с одним знаком =.');let lhs=parts[0],rhs=parts[1],poly=math.simplify(`(${lhs})-(${rhs})`).toString();let coeff=[];for(let i=0;i<=2;i++){let d=nerdamer(`diff(${poly},x,${i})`).evaluate().text();coeff[i]=Number(nerdamer(d).evaluate().text());}let c=coeff[0],b=coeff[1],a=coeff[2]/2;let degree=nerdamer(poly).degree('x').toString();let steps=[];
+if(Number(degree)===1&&Number.isFinite(b)&&Number.isFinite(c)){let x=-c/b;steps=[`Переносим всё в левую часть: ${poly} = 0`,`Коэффициент при x: ${b}; свободный член: ${c}`,`Переносим свободный член: ${b}x = ${-c}`,`Делим обе части на ${b}: x = ${fmt(x)}`];}
+else if(Number(degree)===2&&[a,b,c].every(Number.isFinite)){let D=b*b-4*a*c;steps=[`Приводим к виду ax² + bx + c = 0: ${a}x² + (${b})x + (${c}) = 0`,`Коэффициенты: a = ${a}, b = ${b}, c = ${c}`,`Дискриминант: D = b² − 4ac`,`Подстановка: D = (${b})² − 4·${a}·(${c}) = ${fmt(D)}`];if(D>0){let x1=(-b+Math.sqrt(D))/(2*a),x2=(-b-Math.sqrt(D))/(2*a);steps.push(`Так как D > 0, два корня:`,`x₁ = (−b + √D)/(2a) = ${fmt(x1)}`,`x₂ = (−b − √D)/(2a) = ${fmt(x2)}`)}else if(D===0){steps.push(`Так как D = 0, один корень: x = −b/(2a) = ${fmt(-b/(2*a))}`)}else{let re=-b/(2*a),im=Math.sqrt(-D)/(2*a);steps.push(`Действительных корней нет. Комплексные корни: ${fmt(re)} ± ${fmt(im)}i`)}}
+else{let ans=nerdamer.solveEquations(raw,'x');steps=[`Преобразованное уравнение: ${poly} = 0`,`Символьный результат: ${JSON.stringify(ans)}`,`Для этого типа уравнения подробный учебный разбор пока не реализован.`];}
+out.innerHTML='<h3>Решение</h3><ol class="steps">'+steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>'; }catch(e){out.textContent='Не удалось решить: '+e.message;}}
+$('solve').onclick=solveEq;$('solveClear').onclick=()=>{$('equation').value='';$('solution').classList.add('hidden')};
+const units={
+length:{м:1,км:1000,см:.01,мм:.001,мкм:1e-6,нм:1e-9,дюйм:.0254,фут:.3048,миля:1609.344},
+mass:{кг:1,г:.001,мг:1e-6,т:1000,фунт:.45359237,унция:.0283495},
+time:{с:1,мин:60,ч:3600,сутки:86400,неделя:604800},
+area:{'м²':1,'км²':1e6,'см²':1e-4,'га':10000,'акр':4046.856},
+volume:{'м³':1,'л':.001,'мл':1e-6,'см³':1e-6,'галлон США':.00378541},
+speed:{'м/с':1,'км/ч':1/3.6,'миль/ч':.44704,'узел':.514444},
+data:{байт:1,КБ:1000,МБ:1e6,ГБ:1e9,ТБ:1e12,КиБ:1024,МиБ:1048576},
+temperature:{'°C':1,'°F':1,'K':1}
+};
+function fillUnits(){let c=$('category').value,arr=Object.keys(units[c]);$('fromUnit').innerHTML=$('toUnit').innerHTML=arr.map(x=>`<option>${x}</option>`).join('');if(arr.length>1)$('toUnit').selectedIndex=1;convert();}
+function convert(){let cat=$('category').value,a=Number($('fromValue').value),u=$('fromUnit').value,v=$('toUnit').value;if(!Number.isFinite(a))return;let r;if(cat==='temperature'){let C=u==='°C'?a:u==='°F'?(a-32)*5/9:a-273.15;r=v==='°C'?C:v==='°F'?C*9/5+32:C+273.15}else r=a*units[cat][u]/units[cat][v];$('toValue').value=fmt(r);}
+$('category').onchange=fillUnits;$('fromValue').oninput=convert;$('fromUnit').onchange=convert;$('toUnit').onchange=convert;$('convertBtn').onclick=convert;fillUnits();
+function matrix(id){let rows=$(id).value.trim().split(/\n/).map(r=>r.trim().split(/[ ,;]+/).map(Number));if(!rows.length||rows.some(r=>r.some(x=>!Number.isFinite(x))||r.length!==rows[0].length))throw Error('Некорректная матрица');return math.matrix(rows)}
+function showMat(v){$('matOut').textContent=math.format(v,{precision:8})}
+$('matAdd').onclick=()=>{try{showMat(math.add(matrix('matA'),matrix('matB')))}catch(e){$('matOut').textContent=e.message}};
+$('matMul').onclick=()=>{try{showMat(math.multiply(matrix('matA'),matrix('matB')))}catch(e){$('matOut').textContent=e.message}};
+$('matDet').onclick=()=>{try{showMat(math.det(matrix('matA')))}catch(e){$('matOut').textContent=e.message}};
+$('matInv').onclick=()=>{try{showMat(math.inv(matrix('matA')))}catch(e){$('matOut').textContent=e.message}};
+$('statsRun').onclick=()=>{try{let a=$('dataset').value.split(/[\s,;]+/).filter(Boolean).map(Number);if(a.some(x=>!Number.isFinite(x))||!a.length)throw Error('Введи корректные числа');let s=[...a].sort((x,y)=>x-y),mean=math.mean(a),median=math.median(a),variance=math.variance(a,'uncorrected'),sd=Math.sqrt(variance);$('statsOut').innerHTML=`<div class="notice">Количество: <b>${a.length}</b><br>Сумма: <b>${fmt(math.sum(a))}</b><br>Среднее: <b>${fmt(mean)}</b><br>Медиана: <b>${fmt(median)}</b><br>Минимум / максимум: <b>${s[0]} / ${s[s.length-1]}</b><br>Дисперсия (генеральная): <b>${fmt(variance)}</b><br>Стандартное отклонение: <b>${fmt(sd)}</b></div>`}catch(e){$('statsOut').textContent=e.message}};
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
